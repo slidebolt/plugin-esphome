@@ -926,6 +926,12 @@ func (a *App) recordDeviceStateReceived(deviceID, entityKey, traceID string, mes
 	})
 }
 
+// deviceStatusSaveInterval limits how often counter-only changes to a device's
+// connection record are saved. Every save is a state.changed publish; a bulb
+// receiving commands every few seconds used to save it once a second.
+// Connection changes and failures are saved at once (force).
+const deviceStatusSaveInterval = time.Minute
+
 func (a *App) saveDeviceStatus(deviceID string, force bool) {
 	if a == nil || a.store == nil || deviceID == "" {
 		return
@@ -936,7 +942,7 @@ func (a *App) saveDeviceStatus(deviceID string, force bool) {
 	}
 	status.mu.Lock()
 	now := time.Now().UTC()
-	if !force && !status.lastSavedAt.IsZero() && now.Sub(status.lastSavedAt) < time.Second {
+	if !force && !status.lastSavedAt.IsZero() && now.Sub(status.lastSavedAt) < deviceStatusSaveInterval {
 		status.mu.Unlock()
 		return
 	}
